@@ -2,3 +2,5 @@
 # to Prettier with --ignore-path, after the project's .gitignore.
 pnpm-lock.yaml
 devbox.lock
+# copier writes it, from a project template, in its own format.
+.copier-answers.yml
