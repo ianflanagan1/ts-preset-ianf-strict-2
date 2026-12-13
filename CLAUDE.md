@@ -8,7 +8,7 @@ Every linter, analyzer and unit test runs from the git pre-commit hook, `.githoo
 turns on. It runs `task pre-commit`, the fast local gate, which adds what the fixers changed to the commit. That task
 refuses to run while the working tree has unstaged changes or untracked files, so commit with
 `git add -A && git commit -m "…"`, and stage everything before running it by hand. No Claude Code hook checks this
-project: static-checks leaves alone a project with a `pre-commit` task.
+project.
 
 Run each as `devbox run -- task <name>`:
 
