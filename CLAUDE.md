@@ -40,3 +40,7 @@ gives every project.
 
 It isn't in the agent worktree pool yet: `pnpm-lock.yaml` links ts-ianf-strict-baseline two directories up
 (`link:../../ts-ianf-strict-baseline`), which a slot can't reach. It joins once the baseline's rules are published.
+
+## Depends on a repository being phased out
+
+ts-ianf-strict-baseline is being phased out, and this preset is what replaces it, but the preset still takes its custom ESLint rules from the baseline's `./plugin` export, linked by absolute path. Before the baseline goes, move those rules into this preset or a package of their own, and drop the link. Until then, the baseline's checkout must stay at `~/projects/typescript/ts-ianf-strict-baseline`.
