@@ -55,4 +55,14 @@ describe('the preset ESLint config', () => {
 
     expect(await ruleIdsFor('defaultArm', code)).toContain('@typescript-eslint/switch-exhaustiveness-check');
   });
+
+  it('allows an empty private constructor, which keeps a class with no fields to its factory method', async () => {
+    const code = `export class Blank {\n  declare private readonly brand: never;\n\n  private constructor() {}\n\n  static create(): Blank {\n    return new Blank();\n  }\n}\n`;
+
+    expect(await ruleIdsFor('privateConstructor', code)).not.toContain('@typescript-eslint/no-empty-function');
+  });
+
+  it('reports any other empty function', async () => {
+    expect(await ruleIdsFor('emptyFunction', `export function nothing(): void {}\n`)).toContain('@typescript-eslint/no-empty-function');
+  });
 });

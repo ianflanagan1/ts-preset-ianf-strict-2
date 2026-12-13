@@ -32,6 +32,8 @@ const everywhere = {
   '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true, allowBoolean: true }],
   // No comment turns type checking off for some code, not even with a description.
   '@typescript-eslint/ban-ts-comment': ['error', { 'ts-expect-error': true, 'ts-ignore': true, 'ts-nocheck': true, 'ts-check': false }],
+  // A core class with no fields still has a private constructor, so that only its factory method builds it.
+  '@typescript-eslint/no-empty-function': ['error', { allow: ['private-constructors'] }],
   'no-restricted-syntax': ['error', ...bannedSyntax],
   // A parameter holds the argument it was given for the whole function.
   'no-param-reassign': ['error', { props: false }],
