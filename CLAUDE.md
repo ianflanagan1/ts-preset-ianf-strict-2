@@ -1,0 +1,39 @@
+# ts-preset-ianf-strict-2
+
+See README.md.
+
+## Checks
+
+Every linter, analyzer and unit test runs from the git pre-commit hook, `.githooks/pre-commit`, which `task setup`
+turns on. It runs `task pre-commit`, the fast local gate, which adds what the fixers changed to the commit. That task
+refuses to run while the working tree has unstaged changes or untracked files, so commit with
+`git add -A && git commit -m "…"`, and stage everything before running it by hand. No Claude Code hook checks this
+project: static-checks leaves alone a project with a `pre-commit` task.
+
+Run each as `devbox run -- task <name>`:
+
+| Task                      | Runs                                                                                                                                   |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `fix`                     | Every fixer, fixes applied: `pnpm install`, ESLint's fixes, Prettier. Fails only when a tool errors, never on a finding it can't fix   |
+| `fix:check`               | The lockfile check and `prettier --check`; fails if a fixer would change a file                                                        |
+| `lint`                    | The project's own rules: the pinned Node, pnpm and tools, no comment that turns a check off, the preset's settings only, and `coupled` |
+| `analyze`                 | tsc, ESLint, dependency-cruiser, knip and `pnpm audit`                                                                                 |
+| `test:unit`               | vitest, every test but those in `*.integration.test.ts`                                                                                |
+| `test:all` (alias `test`) | vitest, every test                                                                                                                     |
+| `pre-commit`              | Refuses unless everything is staged, then `fix`, `lint`, `analyze`, `test:unit`, in that order, then `git add -A`                      |
+| `check`                   | `fix:check`, `lint`, `analyze`, `test:all`; for CI, and changes nothing                                                                |
+
+Each task in `Taskfile.yml` runs the one of the same name in `Taskfile.project.yml`, so the preset gets the checks it
+gives every project.
+
+## Layout
+
+- `Taskfile.project.yml`, `plugin.json`, `stubs/`, `tsconfig.base.json`, `eslint.js` (with `eslint.d.ts`, its types
+  for projects, which read no JavaScript from `node_modules`), `prettier.json`, `prettierignore`,
+  `dependency-cruiser.js` and `knip.preset.json` are what projects use. `Taskfile.yml`, `devbox.json` and the root's
+  `tsconfig.json`, `eslint.config.js` and `.prettierrc.json`, copies of the stubs, are this repository's own.
+- A change to a project-facing file takes effect in every project that links to this checkout at once, so run
+  `devbox run -- task check` in ts-result-object after one.
+- A tool's version changes in `peerDependencies` and `devDependencies` together, and then in every project's
+  `devDependencies`, which `lint` asks for.
+- It holds no check of its own. A new ESLint rule goes in a package of its own; this preset registers it.

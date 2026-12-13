@@ -1,0 +1,204 @@
+# The tasks every project on this preset runs. A project's own Taskfile.yml
+# runs them with `task -t <this file>`, from the project's directory, which
+# each task here works in. The project lists the tools in its devDependencies,
+# at the exact versions this preset's package.json names as peerDependencies,
+# which lint checks, so pnpm-lock.yaml pins them and pnpm exec runs them.
+#
+# pre-commit is the fast local gate a project's git pre-commit hook runs: it
+# applies every fixer, then fails on anything left. check is for CI: it changes
+# nothing, fails where a fixer would change a file, and runs the integration
+# tests too.
+version: '3'
+
+vars:
+  PRESET_PACKAGE_JSON: '{{shellQuote (joinPath .TASKFILE_DIR "package.json")}}'
+  PLUGIN_JSON: '{{shellQuote (joinPath .TASKFILE_DIR "plugin.json")}}'
+  STUBS: '{{shellQuote (joinPath .TASKFILE_DIR "stubs")}}'
+  DEPCRUISE_CONFIG: '{{shellQuote (joinPath .TASKFILE_DIR "dependency-cruiser.js")}}'
+  KNIP_CONFIG: '{{shellQuote (joinPath .TASKFILE_DIR "knip.preset.json")}}'
+  # Prettier reads the project's .gitignore, then the files the preset leaves alone everywhere, such as the lockfiles.
+  PRETTIER: >-
+    pnpm exec prettier --cache --cache-location cache/prettier/cache.json
+    --ignore-path .gitignore --ignore-path {{shellQuote (joinPath .TASKFILE_DIR "prettierignore")}}
+  ESLINT: pnpm exec eslint --cache --cache-location cache/eslint/ --max-warnings 0
+  # vitest's settings, given on its command line so that a project needs none of its own. A test in a file named
+  # *.integration.test.ts needs real outside services, so it runs only in test:all.
+  VITEST: >-
+    pnpm exec vitest run --passWithNoTests
+    --exclude '**/dist/**' --exclude '**/.devbox/**' --exclude '**/cache/**'
+
+tasks:
+  setup:
+    desc: Let direnv load the devbox environment
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - if command -v devbox >/dev/null && command -v direnv >/dev/null; then direnv allow; fi
+
+  pre-commit:
+    desc: Fix what the fixers can, then lint, analyze and run the unit tests; the git pre-commit hook runs it
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - task: fix
+      - task: lint
+      - task: analyze
+      - task: test:unit
+
+  check:
+    desc: For CI. Fail where a fixer would change a file, lint, analyze and run every test; changes nothing
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - task: fix:check
+      - task: lint
+      - task: analyze
+      - task: test:all
+
+  fix:
+    desc: Apply every fixer's fixes; fails only when a tool errors, never on a finding it can't fix
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      # The tidy-modules step: pnpm-lock.yaml follows package.json, and node_modules follows pnpm-lock.yaml, so the
+      # steps after it run the tools and dependencies the project declares.
+      - pnpm install --silent
+      # ESLint's fixes. What it reports and can't fix is analyze's to report, so here a finding neither prints nor
+      # fails: ESLint exits 1 for a finding, and 2 when it fails.
+      - |
+        status=0
+        {{.ESLINT}} --fix --output-file /dev/null . || status=$?
+        [ "$status" -eq 1 ] && exit 0
+        exit "$status"
+      # The formatter last, so it tidies what the fixes wrote.
+      - '{{.PRETTIER}} --write --log-level warn .'
+
+  fix:check:
+    desc: Run every fixer without fixing; fails if any would change a file
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - |
+        if ! pnpm install --frozen-lockfile --silent; then
+          echo "pnpm-lock.yaml doesn't match package.json: run task fix" >&2
+          exit 1
+        fi
+      # ESLint's fixes aren't checked here: analyze's ESLint run fails on every finding, fixable or not.
+      - '{{.PRETTIER}} --check .'
+
+  lint:
+    desc: Check the project's own rules (pinned Node and tools, no suppression comments, the preset's settings only, coupled markers); reports, fixes nothing
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      # The pinned-toolchain step: the project runs on the one Node and pnpm release plugin.json pins, from devbox.
+      - |
+        node_pinned=$(sed -n 's/.*"nodejs@\([0-9.]*\)".*/\1/p' {{.PLUGIN_JSON}})
+        pnpm_pinned=$(sed -n 's/.*"pnpm@\([0-9.]*\)".*/\1/p' {{.PLUGIN_JSON}})
+        problems=""
+        [ "$(node --version)" = "v$node_pinned" ] || problems="$problems
+        node is $(node --version), not v$node_pinned: include the preset's plugin.json from devbox.json, and run through devbox"
+        [ "$(pnpm --version)" = "$pnpm_pinned" ] || problems="$problems
+        pnpm is $(pnpm --version), not $pnpm_pinned: include the preset's plugin.json from devbox.json, and run through devbox"
+        manager=$(node -p 'require("./package.json").packageManager ?? ""')
+        [ "$manager" = "pnpm@$pnpm_pinned" ] || problems="$problems
+        package.json's packageManager is \"$manager\", not \"pnpm@$pnpm_pinned\": write \"packageManager\": \"pnpm@$pnpm_pinned\""
+        for file in .nvmrc .node-version .tool-versions; do
+          [ ! -e "$file" ] || problems="$problems
+        $file exists, which a version manager would read instead of the pinned release: delete it"
+        done
+        if [ -n "$problems" ]; then
+          echo "Node isn't the release the preset pins:$problems" >&2
+          exit 1
+        fi
+      # The pinned-tools step: each tool the preset's tasks run is a devDependency of the project, at exactly the
+      # version the preset names, so every project checks with the same tools.
+      - |
+        problems=$(node --input-type=module -e '
+          import { readFileSync } from "node:fs";
+          const preset = JSON.parse(readFileSync(process.argv[1], "utf8"));
+          const project = JSON.parse(readFileSync("package.json", "utf8"));
+          for (const [name, version] of Object.entries(preset.peerDependencies)) {
+            const actual = project.devDependencies?.[name];
+            if (actual !== version) {
+              console.log(`${name} is ${actual === undefined ? "missing" : JSON.stringify(actual)}: write "${name}": "${version}" in devDependencies`);
+            }
+          }
+        ' {{.PRESET_PACKAGE_JSON}})
+        if [ -n "$problems" ]; then
+          echo "package.json's devDependencies don't pin the tools the preset runs:" >&2
+          echo "$problems" >&2
+          exit 1
+        fi
+      # The no-escape-hatches step: no comment turns a check off for some code. Fix the code, or ask for the rule to
+      # change in the preset. ESLint reports its own comments (noInlineConfig, with --max-warnings 0) and TypeScript's
+      # (ban-ts-comment) in every file it lints, telling a comment from a string; this reports the comments ESLint
+      # doesn't police, Prettier's and the coverage tools'.
+      - |
+        set --
+        while IFS= read -r file; do [ -z "$file" ] || set -- "$@" "$file"; done <<EOF
+        $(git ls-files --cached --others --exclude-standard -- '*.ts' '*.tsx' '*.mts' '*.cts' '*.js' '*.jsx' '*.mjs' '*.cjs')
+        EOF
+        [ "$#" -gt 0 ] || exit 0
+        pattern='(prettier-ignore|(istanbul|c8|v8)[[:space:]]+ignore)'
+        if found=$(grep -nE "$pattern" -- "$@"); then
+          echo "These comments turn a check off: delete each, and fix what the check reports:" >&2
+          echo "$found" >&2
+          exit 1
+        fi
+      # The preset's settings are the only ones. tsc, ESLint and Prettier read the project's tsconfig.json,
+      # eslint.config.js and .prettierrc.json, which editors read too, so each must be the preset's stub, which only
+      # points at the preset's settings. The other tools get theirs on the command line, so a project's own would be
+      # ignored, or would change what the checks mean.
+      - |
+        problems=""
+        for file in tsconfig.json eslint.config.js .prettierrc.json; do
+          if [ ! -e "$file" ]; then
+            problems="$problems
+        $file is missing: copy it from the preset's stubs/"
+          elif ! cmp -s "$file" {{.STUBS}}/"$file"; then
+            problems="$problems
+        $file isn't the preset's stub: copy it from the preset's stubs/"
+          fi
+        done
+        for file in .prettierrc .prettierrc.yaml .prettierrc.yml .prettierrc.json5 .prettierrc.js .prettierrc.mjs .prettierrc.cjs \
+          .prettierrc.toml prettier.config.js prettier.config.mjs prettier.config.cjs prettier.config.ts .prettierignore \
+          eslint.config.mjs eslint.config.cjs eslint.config.ts eslint.config.mts eslint.config.cts .eslintrc .eslintrc.js \
+          .eslintrc.cjs .eslintrc.json .eslintrc.yaml .eslintrc.yml .eslintignore \
+          knip.json knip.jsonc .knip.json .knip.jsonc knip.ts knip.js knip.config.ts knip.config.js \
+          .dependency-cruiser.js .dependency-cruiser.cjs .dependency-cruiser.mjs .dependency-cruiser.json \
+          vitest.config.ts vitest.config.js vitest.config.mts vitest.config.mjs vitest.workspace.ts vitest.workspace.js \
+          vite.config.ts vite.config.js vite.config.mts vite.config.mjs .npmrc pnpm-workspace.yaml; do
+          [ ! -e "$file" ] || problems="$problems
+        $file is settings of the project's own: delete it; the preset's apply"
+        done
+        keys=$(node -p 'Object.keys(require("./package.json")).filter((key) => ["prettier", "eslintConfig", "knip", "pnpm"].includes(key)).join(" ")')
+        [ -z "$keys" ] || problems="$problems
+        package.json has $keys, settings of the project's own: delete them; the preset's apply"
+        git check-ignore -q cache/probe || problems="$problems
+        .gitignore doesn't ignore cache/, where the tools keep their caches: add the line /cache/"
+        if [ -n "$problems" ]; then
+          echo "The project's settings aren't the preset's:$problems" >&2
+          exit 1
+        fi
+      # The coupled-markers step.
+      - coupled
+
+  analyze:
+    desc: tsc, ESLint, dependency-cruiser, knip and pnpm audit; reports, fixes nothing
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - pnpm exec tsc --project . --incremental --tsBuildInfoFile cache/tsc/tsconfig.tsbuildinfo
+      - '{{.ESLINT}} .'
+      - pnpm exec depcruise --config {{.DEPCRUISE_CONFIG}} .
+      # The dead-code step: unused files, exports and dependencies.
+      - pnpm exec knip --config {{.KNIP_CONFIG}}
+      # The vulnerability step: fails on a locked dependency with a known vulnerability.
+      - pnpm audit
+
+  test:unit:
+    desc: The unit tests, every test but those in *.integration.test.ts
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - "{{.VITEST}} --exclude '**/*.integration.test.ts' --exclude '**/*.integration.test.tsx'"
+
+  test:all:
+    desc: Every test, including those in *.integration.test.ts, which need real outside services
+    aliases: [test]
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - '{{.VITEST}}'

@@ -1,0 +1,4 @@
+# Files Prettier leaves alone in every project, besides what .gitignore ignores. The preset's tasks pass this file
+# to Prettier with --ignore-path, after the project's .gitignore.
+pnpm-lock.yaml
+devbox.lock

@@ -1,0 +1,64 @@
+{
+  "name": "@ianflanagan1/ts-preset-ianf-strict-2",
+  "version": "0.1.0",
+  "description": "The tools, settings and tasks that TypeScript projects on the ianf-strict-2 setup share",
+  "license": "MIT",
+  "author": "Ian Flanagan",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ianflanagan1/ts-preset-ianf-strict-2.git"
+  },
+  "type": "module",
+  "packageManager": "pnpm@12.9.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    "./eslint": {
+      "types": "./eslint.d.ts",
+      "default": "./eslint.js"
+    },
+    "./tsconfig.json": "./tsconfig.base.json",
+    "./prettier": "./prettier.json",
+    "./dependency-cruiser": "./dependency-cruiser.js",
+    "./stubs/*": "./stubs/*"
+  },
+  "files": [
+    "eslint.js",
+    "eslint.d.ts",
+    "tsconfig.base.json",
+    "prettier.json",
+    "prettierignore",
+    "dependency-cruiser.js",
+    "knip.preset.json",
+    "stubs",
+    "plugin.json",
+    "Taskfile.project.yml"
+  ],
+  "peerDependencies": {
+    "@types/node": "24.19.5",
+    "dependency-cruiser": "18.9.1",
+    "eslint": "10.17.0",
+    "knip": "6.55.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@eslint/js": "10.0.1",
+    "@ianflanagan1/ts-ianf-strict-baseline": "link:/Users/ian/projects/typescript/ts-ianf-strict-baseline",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "typescript-eslint": "8.75.0"
+  },
+  "devDependencies": {
+    "@types/eslint-plugin-jsx-a11y": "6.10.1",
+    "@types/node": "24.19.5",
+    "dependency-cruiser": "18.9.1",
+    "eslint": "10.17.0",
+    "knip": "6.55.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
