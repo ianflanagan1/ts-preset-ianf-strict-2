@@ -31,7 +31,7 @@ CI.
 
 `lint` also fails on settings a project adds for itself: another config file for Prettier, ESLint, knip,
 dependency-cruiser, vitest or vite, an `.npmrc` or `pnpm-workspace.yaml`, or a `prettier`, `eslintConfig`, `knip` or
-`pnpm` key in `package.json`. A rule changes for every project, here.
+`pnpm` key in `package.json`. A guardrail changes for every project, here.
 
 | Task                      | Runs                                                                                                                                                                                                        |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

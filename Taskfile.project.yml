@@ -82,7 +82,7 @@ tasks:
       - '{{.PRETTIER}} --check .'
 
   lint:
-    desc: Check the project's own rules (pinned Node and tools, no suppression comments, the preset's settings only, coupled markers); reports, fixes nothing
+    desc: Check the project's own guardrails (pinned Node and tools, no suppression comments, the preset's settings only, coupled markers); reports, fixes nothing
     dir: '{{.USER_WORKING_DIR}}'
     cmds:
       # The pinned-toolchain step: the project runs on the one Node and pnpm release plugin.json pins, from devbox.
@@ -124,7 +124,7 @@ tasks:
           echo "$problems" >&2
           exit 1
         fi
-      # The no-escape-hatches step: no comment turns a check off for some code. Fix the code, or ask for the rule to
+      # The no-escape-hatches step: no comment turns a check off for some code. Fix the code, or ask for the guardrail to
       # change in the preset. ESLint reports its own comments (noInlineConfig, with --max-warnings 0) and TypeScript's
       # (ban-ts-comment) in every file it lints, telling a comment from a string; this reports the comments ESLint
       # doesn't police, Prettier's and the coverage tools'.

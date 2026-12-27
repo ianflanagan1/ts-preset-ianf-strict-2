@@ -12,16 +12,16 @@ project.
 
 Run each as `devbox run -- task <name>`:
 
-| Task                      | Runs                                                                                                                                   |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `fix`                     | Every fixer, fixes applied: `pnpm install`, ESLint's fixes, Prettier. Fails only when a tool errors, never on a finding it can't fix   |
-| `fix:check`               | The lockfile check and `prettier --check`; fails if a fixer would change a file                                                        |
-| `lint`                    | The project's own rules: the pinned Node, pnpm and tools, no comment that turns a check off, the preset's settings only, and `coupled` |
-| `analyze`                 | tsc, ESLint, dependency-cruiser, knip and `pnpm audit`                                                                                 |
-| `test:unit`               | vitest, every test but those in `*.integration.test.ts`                                                                                |
-| `test:all` (alias `test`) | vitest, every test                                                                                                                     |
-| `pre-commit`              | Refuses unless everything is staged, then `fix`, `lint`, `analyze`, `test:unit`, in that order, then `git add -A`                      |
-| `check`                   | `fix:check`, `lint`, `analyze`, `test:all`; for CI, and changes nothing                                                                |
+| Task                      | Runs                                                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fix`                     | Every fixer, fixes applied: `pnpm install`, ESLint's fixes, Prettier. Fails only when a tool errors, never on a finding it can't fix        |
+| `fix:check`               | The lockfile check and `prettier --check`; fails if a fixer would change a file                                                             |
+| `lint`                    | The project's own guardrails: the pinned Node, pnpm and tools, no comment that turns a check off, the preset's settings only, and `coupled` |
+| `analyze`                 | tsc, ESLint, dependency-cruiser, knip and `pnpm audit`                                                                                      |
+| `test:unit`               | vitest, every test but those in `*.integration.test.ts`                                                                                     |
+| `test:all` (alias `test`) | vitest, every test                                                                                                                          |
+| `pre-commit`              | Refuses unless everything is staged, then `fix`, `lint`, `analyze`, `test:unit`, in that order, then `git add -A`                           |
+| `check`                   | `fix:check`, `lint`, `analyze`, `test:all`; for CI, and changes nothing                                                                     |
 
 Each task in `Taskfile.yml` runs the one of the same name in `Taskfile.project.yml`, so the preset gets the checks it
 gives every project.
