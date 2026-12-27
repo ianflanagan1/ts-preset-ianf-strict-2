@@ -188,7 +188,12 @@ tasks:
       # The dead-code step: unused files, exports and dependencies.
       - pnpm exec knip --config {{.KNIP_CONFIG}}
       # The vulnerability step: fails on a locked dependency with a known vulnerability.
-      - pnpm audit
+      # It ignores one advisory, on pnpm 12 before 12.10.0, which audit judges by version alone: the 12.9.0 that this
+      # preset's devbox.lock pins is a nixpkgs build with the fix, CVE-2026-145650.patch. A project's devbox.lock must
+      # pin that build or a later one. Drop the option when plugin.json moves to pnpm 12.10.0 or later, which devbox
+      # doesn't have yet. It is an option because audit's own --ignore writes pnpm-workspace.yaml, which lint refuses.
+      - >-
+        pnpm audit '--config.audit-config={"ignoreGhsas":["GHSA-jg5c-8mvg-5wph"]}'
 
   test:unit:
     desc: The unit tests, every test but those in *.integration.test.ts
