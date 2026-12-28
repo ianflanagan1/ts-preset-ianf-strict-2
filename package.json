@@ -32,6 +32,7 @@
     "dependency-cruiser.js",
     "knip.preset.json",
     "stubs",
+    "guardrail-integrity.toml",
     "plugin.json",
     "Taskfile.project.yml"
   ],

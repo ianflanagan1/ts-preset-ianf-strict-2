@@ -2,5 +2,11 @@
   "name": "ts-preset-ianf-strict-2",
   "version": "0.0.0",
   "description": "The tools and environment every TypeScript project on ts-preset-ianf-strict-2 shares. A project includes it from its devbox.json.",
-  "packages": ["nodejs@24.21.0", "pnpm@12.9.0", "go-task@3.53.1", "github:ianflanagan1/coupled/v0.3.0#coupled"]
+  "packages": [
+    "nodejs@24.21.0",
+    "pnpm@12.9.0",
+    "go-task@3.53.1",
+    "github:ianflanagan1/coupled/v0.3.0#coupled",
+    "github:ianflanagan1/guardrail-integrity/v0.2.0#guardrail-integrity"
+  ]
 }

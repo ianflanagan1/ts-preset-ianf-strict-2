@@ -12,8 +12,7 @@ version: '3'
 
 vars:
   PRESET_PACKAGE_JSON: '{{shellQuote (joinPath .TASKFILE_DIR "package.json")}}'
-  PLUGIN_JSON: '{{shellQuote (joinPath .TASKFILE_DIR "plugin.json")}}'
-  STUBS: '{{shellQuote (joinPath .TASKFILE_DIR "stubs")}}'
+  INTEGRITY_POLICY: '{{shellQuote (joinPath .TASKFILE_DIR "guardrail-integrity.toml")}}'
   DEPCRUISE_CONFIG: '{{shellQuote (joinPath .TASKFILE_DIR "dependency-cruiser.js")}}'
   KNIP_CONFIG: '{{shellQuote (joinPath .TASKFILE_DIR "knip.preset.json")}}'
   # Prettier reads the project's .gitignore, then the files the preset leaves alone everywhere, such as the lockfiles.
@@ -82,29 +81,13 @@ tasks:
       - '{{.PRETTIER}} --check .'
 
   lint:
-    desc: Check the project's own guardrails (pinned Node and tools, no suppression comments, the preset's settings only, coupled markers); reports, fixes nothing
+    desc: Check the project's own guardrails (pinned Node and tools, no suppression comments, the preset's settings only, git hook, coupled markers); reports, fixes nothing
     dir: '{{.USER_WORKING_DIR}}'
     cmds:
-      # The pinned-toolchain step: the project runs on the one Node and pnpm release plugin.json pins, from devbox.
-      - |
-        node_pinned=$(sed -n 's/.*"nodejs@\([0-9.]*\)".*/\1/p' {{.PLUGIN_JSON}})
-        pnpm_pinned=$(sed -n 's/.*"pnpm@\([0-9.]*\)".*/\1/p' {{.PLUGIN_JSON}})
-        problems=""
-        [ "$(node --version)" = "v$node_pinned" ] || problems="$problems
-        node is $(node --version), not v$node_pinned: include the preset's plugin.json from devbox.json, and run through devbox"
-        [ "$(pnpm --version)" = "$pnpm_pinned" ] || problems="$problems
-        pnpm is $(pnpm --version), not $pnpm_pinned: include the preset's plugin.json from devbox.json, and run through devbox"
-        manager=$(node -p 'require("./package.json").packageManager ?? ""')
-        [ "$manager" = "pnpm@$pnpm_pinned" ] || problems="$problems
-        package.json's packageManager is \"$manager\", not \"pnpm@$pnpm_pinned\": write \"packageManager\": \"pnpm@$pnpm_pinned\""
-        for file in .nvmrc .node-version .tool-versions; do
-          [ ! -e "$file" ] || problems="$problems
-        $file exists, which a version manager would read instead of the pinned release: delete it"
-        done
-        if [ -n "$problems" ]; then
-          echo "Node isn't the release the preset pins:$problems" >&2
-          exit 1
-        fi
+      # Nothing in the project weakens the preset's guardrails: the pinned Node and pnpm, no comment that turns a check
+      # off, the preset's settings only, cache/ ignored, and git running the committed hook. The policy holds each check,
+      # its message and its reason.
+      - guardrail-integrity check {{.INTEGRITY_POLICY}}
       # The pinned-tools step: each tool the preset's tasks run is a devDependency of the project, at exactly the
       # version the preset names, so every project checks with the same tools.
       - |
@@ -122,57 +105,6 @@ tasks:
         if [ -n "$problems" ]; then
           echo "package.json's devDependencies don't pin the tools the preset runs:" >&2
           echo "$problems" >&2
-          exit 1
-        fi
-      # The no-escape-hatches step: no comment turns a check off for some code. Fix the code, or ask for the guardrail to
-      # change in the preset. ESLint reports its own comments (noInlineConfig, with --max-warnings 0) and TypeScript's
-      # (ban-ts-comment) in every file it lints, telling a comment from a string; this reports the comments ESLint
-      # doesn't police, Prettier's and the coverage tools'.
-      - |
-        set --
-        while IFS= read -r file; do [ -z "$file" ] || set -- "$@" "$file"; done <<EOF
-        $(git ls-files --cached --others --exclude-standard -- '*.ts' '*.tsx' '*.mts' '*.cts' '*.js' '*.jsx' '*.mjs' '*.cjs')
-        EOF
-        [ "$#" -gt 0 ] || exit 0
-        pattern='(prettier-ignore|(istanbul|c8|v8)[[:space:]]+ignore)'
-        if found=$(grep -nE "$pattern" -- "$@"); then
-          echo "These comments turn a check off: delete each, and fix what the check reports:" >&2
-          echo "$found" >&2
-          exit 1
-        fi
-      # The preset's settings are the only ones. tsc, ESLint and Prettier read the project's tsconfig.json,
-      # eslint.config.js and .prettierrc.json, which editors read too, so each must be the preset's stub, which only
-      # points at the preset's settings. The other tools get theirs on the command line, so a project's own would be
-      # ignored, or would change what the checks mean.
-      - |
-        problems=""
-        for file in tsconfig.json eslint.config.js .prettierrc.json; do
-          if [ ! -e "$file" ]; then
-            problems="$problems
-        $file is missing: copy it from the preset's stubs/"
-          elif ! cmp -s "$file" {{.STUBS}}/"$file"; then
-            problems="$problems
-        $file isn't the preset's stub: copy it from the preset's stubs/"
-          fi
-        done
-        for file in .prettierrc .prettierrc.yaml .prettierrc.yml .prettierrc.json5 .prettierrc.js .prettierrc.mjs .prettierrc.cjs \
-          .prettierrc.toml prettier.config.js prettier.config.mjs prettier.config.cjs prettier.config.ts .prettierignore \
-          eslint.config.mjs eslint.config.cjs eslint.config.ts eslint.config.mts eslint.config.cts .eslintrc .eslintrc.js \
-          .eslintrc.cjs .eslintrc.json .eslintrc.yaml .eslintrc.yml .eslintignore \
-          knip.json knip.jsonc .knip.json .knip.jsonc knip.ts knip.js knip.config.ts knip.config.js \
-          .dependency-cruiser.js .dependency-cruiser.cjs .dependency-cruiser.mjs .dependency-cruiser.json \
-          vitest.config.ts vitest.config.js vitest.config.mts vitest.config.mjs vitest.workspace.ts vitest.workspace.js \
-          vite.config.ts vite.config.js vite.config.mts vite.config.mjs .npmrc pnpm-workspace.yaml; do
-          [ ! -e "$file" ] || problems="$problems
-        $file is settings of the project's own: delete it; the preset's apply"
-        done
-        keys=$(node -p 'Object.keys(require("./package.json")).filter((key) => ["prettier", "eslintConfig", "knip", "pnpm"].includes(key)).join(" ")')
-        [ -z "$keys" ] || problems="$problems
-        package.json has $keys, settings of the project's own: delete them; the preset's apply"
-        git check-ignore -q cache/probe || problems="$problems
-        .gitignore doesn't ignore cache/, where the tools keep their caches: add the line /cache/"
-        if [ -n "$problems" ]; then
-          echo "The project's settings aren't the preset's:$problems" >&2
           exit 1
         fi
       # The coupled-markers step.

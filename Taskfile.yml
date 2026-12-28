@@ -49,7 +49,7 @@ tasks:
       - task -t {{.PROJECT_TASKS}} fix:check
 
   lint:
-    desc: Check the project's own guardrails (pinned Node and tools, no suppression comments, the preset's settings only, coupled markers); reports, fixes nothing
+    desc: Check the project's own guardrails (pinned Node and tools, no suppression comments, the preset's settings only, git hook, coupled markers); reports, fixes nothing
     cmds:
       - task -t {{.PROJECT_TASKS}} lint
 
