@@ -21,9 +21,11 @@ vars:
     --ignore-path .gitignore --ignore-path {{shellQuote (joinPath .TASKFILE_DIR "prettierignore")}}
   ESLINT: pnpm exec eslint --cache --cache-location cache/eslint/ --max-warnings 0
   # vitest's settings, given on its command line so that a project needs none of its own. A test in a file named
-  # *.integration.test.ts needs real outside services, so it runs only in test:all.
+  # *.integration.test.ts needs real outside services, so it runs only in test:all. A test marked only fails here as it
+  # does in CI, rather than leaving the others unrun; Node throws on a deprecated call instead of warning; and the
+  # verbose reporter names each skipped test, with its reason if it gives one. A skipped test passes.
   VITEST: >-
-    pnpm exec vitest run --passWithNoTests
+    NODE_OPTIONS=--throw-deprecation pnpm exec vitest run --passWithNoTests --allowOnly=false --reporter=verbose
     --exclude '**/dist/**' --exclude '**/.devbox/**' --exclude '**/cache/**'
 
 tasks:
@@ -117,8 +119,8 @@ tasks:
       - pnpm exec tsc --project . --incremental --tsBuildInfoFile cache/tsc/tsconfig.tsbuildinfo
       - '{{.ESLINT}} .'
       - pnpm exec depcruise --config {{.DEPCRUISE_CONFIG}} .
-      # The dead-code step: unused files, exports and dependencies.
-      - pnpm exec knip --config {{.KNIP_CONFIG}}
+      # The dead-code step: unused files, exports and dependencies. A hint that a setting is out of date fails too.
+      - pnpm exec knip --config {{.KNIP_CONFIG}} --treat-config-hints-as-errors
       # The vulnerability step: fails on a locked dependency with a known vulnerability.
       # It ignores one advisory, on pnpm 12 before 12.10.0, which audit judges by version alone: the 12.9.0 that this
       # preset's devbox.lock pins is a nixpkgs build with the fix, CVE-2026-145650.patch. A project's devbox.lock must
