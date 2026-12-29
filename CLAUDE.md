@@ -41,7 +41,7 @@ gives every project.
   `devDependencies`, which `lint` asks for.
 - It holds no check of its own. A new ESLint rule goes in a package of its own; this preset registers it.
 
-It isn't in the agent worktree pool yet: `pnpm-lock.yaml` links ts-ianf-strict-baseline two directories up
+It isn't in the worktree pool yet: `pnpm-lock.yaml` links ts-ianf-strict-baseline two directories up
 (`link:../../ts-ianf-strict-baseline`), which a slot can't reach. It joins once the baseline's rules are published.
 
 ## Depends on a repository being phased out
