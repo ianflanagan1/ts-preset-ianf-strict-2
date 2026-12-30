@@ -1,7 +1,7 @@
 version: '3'
 
 # The preset gets the checks it gives every project: each task runs the one of
-# the same name in this checkout's Taskfile.project.yml. Its devDependencies
+# the same name in this worktree's Taskfile.project.yml. Its devDependencies
 # are the tools, at the versions it names as peerDependencies.
 vars:
   PROJECT_TASKS: Taskfile.project.yml

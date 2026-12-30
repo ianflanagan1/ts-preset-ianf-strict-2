@@ -77,7 +77,7 @@ tsc, ESLint and Prettier keep their caches under `cache/`, which the project's `
 
 The preset and ts-ianf-strict-baseline aren't on npm yet. A project names each by absolute path with `link:`, such as
 `"@ianflanagan1/ts-preset-ianf-strict-2": "link:/Users/ian/projects/typescript/presets/ts-preset-ianf-strict-2"`, so
-a change here takes effect in every project at once, and in each pool worktree, which links to the same checkout. CI
+a change here takes effect in every project at once, and in each pool worktree, which links to the same clone. CI
 can't install a project until both are published; then each project moves to a version range.
 
 ## Developing

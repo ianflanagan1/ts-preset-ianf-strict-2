@@ -35,7 +35,7 @@ gives every project.
   for projects, which read no JavaScript from `node_modules`), `prettier.json`, `prettierignore`,
   `dependency-cruiser.js` and `knip.preset.json` are what projects use. `Taskfile.yml`, `devbox.json` and the root's
   `tsconfig.json`, `eslint.config.js` and `.prettierrc.json`, copies of the stubs, are this repository's own.
-- A change to a project-facing file takes effect in every project that links to this checkout at once, so run
+- A change to a project-facing file takes effect in every project that links to this clone at once, so run
   `devbox run -- task check` in ts-result-object after one.
 - A tool's version changes in `peerDependencies` and `devDependencies` together, and then in every project's
   `devDependencies`, which `lint` asks for.
@@ -47,4 +47,4 @@ published.
 
 ## Depends on a repository being phased out
 
-ts-ianf-strict-baseline is being phased out, and this preset is what replaces it, but the preset still takes its custom ESLint rules from the baseline's `./plugin` export, linked by absolute path. Before the baseline goes, move those rules into this preset or a package of their own, and drop the link. Until then, the baseline's checkout must stay at `~/projects/typescript/ts-ianf-strict-baseline`.
+ts-ianf-strict-baseline is being phased out, and this preset is what replaces it, but the preset still takes its custom ESLint rules from the baseline's `./plugin` export, linked by absolute path. Before the baseline goes, move those rules into this preset or a package of their own, and drop the link. Until then, the baseline's clone must stay at `~/projects/typescript/ts-ianf-strict-baseline`.
