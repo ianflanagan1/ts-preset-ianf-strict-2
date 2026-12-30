@@ -83,7 +83,7 @@ tasks:
       - '{{.PRETTIER}} --check .'
 
   lint:
-    desc: Check the project's own guardrails (pinned Node and tools, no suppression comments, the preset's settings only, git hook, coupled markers); reports, fixes nothing
+    desc: Check the project's own guardrails (pinned Node and tools, no suppression comments, the preset's settings only, git hook, local links, coupled markers); reports, fixes nothing
     dir: '{{.USER_WORKING_DIR}}'
     cmds:
       # Nothing in the project weakens the preset's guardrails: the pinned Node and pnpm, no comment that turns a check
@@ -109,6 +109,35 @@ tasks:
           echo "$problems" >&2
           exit 1
         fi
+      # The local-links step: pnpm-lock.yaml records a dependency linked by absolute path as a path relative to the
+      # directory pnpm ran in. Run in a pool worktree, pnpm update writes one that leads nowhere from the main worktree.
+      # So each must be the path from the main worktree. Workspace packages, whose specifier isn't an absolute link,
+      # are left alone.
+      - |
+        node --input-type=module -e '
+          import { execFileSync } from "node:child_process";
+          import { readFileSync } from "node:fs";
+          import { join, relative } from "node:path";
+          const worktrees = execFileSync("git", ["worktree", "list", "--porcelain"], { encoding: "utf8" });
+          const mainWorktree = worktrees.split("\n")[0].slice("worktree ".length);
+          const problems = [];
+          let importer = ".";
+          let target;
+          for (const line of readFileSync("pnpm-lock.yaml", "utf8").split("\n")) {
+            importer = /^  (\S.*):$/.exec(line)?.[1] ?? importer;
+            const specifier = /^ +specifier: (.*)$/.exec(line)?.[1];
+            if (specifier !== undefined) target = /^link:(\/.*)$/.exec(specifier)?.[1];
+            const version = /^ +version: link:(.*)$/.exec(line)?.[1];
+            if (version === undefined || target === undefined) continue;
+            const expected = relative(join(mainWorktree, importer), target);
+            if (version !== expected) problems.push(`write "version: link:${expected}", not "version: link:${version}"`);
+          }
+          if (problems.length > 0) {
+            console.error("pnpm-lock.yaml links local packages by paths that are wrong from the main worktree:");
+            console.error(problems.join("\n"));
+            process.exitCode = 1;
+          }
+        '
       # The coupled-markers step.
       - coupled
 
