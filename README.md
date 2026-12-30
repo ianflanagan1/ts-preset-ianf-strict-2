@@ -27,7 +27,7 @@ the role rules wait for a check that tells a declaration's role from its code. S
 The tools are the project's own `devDependencies` rather than the preset's `dependencies` because the project's code
 loads some of them by name: a test imports `vitest`, which must be the same copy as the runner, and tsc reads
 `@types/node`. pnpm doesn't hoist a dependency's dependencies, so only the project's own are found. `lint` holds each
-to the preset's version, so `pnpm-lock.yaml` pins the same tools in every project, in the main checkout, a pool
+to the preset's version, so `pnpm-lock.yaml` pins the same tools in every project, in the main worktree, a pool
 worktree and CI.
 
 `lint` also fails on settings a project adds for itself: another config file for Prettier, ESLint, knip,
