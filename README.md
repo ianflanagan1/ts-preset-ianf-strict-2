@@ -27,8 +27,8 @@ the role rules wait for a check that tells a declaration's role from its code. S
 The tools are the project's own `devDependencies` rather than the preset's `dependencies` because the project's code
 loads some of them by name: a test imports `vitest`, which must be the same copy as the runner, and tsc reads
 `@types/node`. pnpm doesn't hoist a dependency's dependencies, so only the project's own are found. `lint` holds each
-to the preset's version, so `pnpm-lock.yaml` pins the same tools in every project, in the main checkout, a slot and
-CI.
+to the preset's version, so `pnpm-lock.yaml` pins the same tools in every project, in the main checkout, a pool
+worktree and CI.
 
 `lint` also fails on settings a project adds for itself: another config file for Prettier, ESLint, knip,
 dependency-cruiser, vitest or vite, an `.npmrc` or `pnpm-workspace.yaml`, or a `prettier`, `eslintConfig`, `knip` or
@@ -76,9 +76,9 @@ tsc, ESLint and Prettier keep their caches under `cache/`, which the project's `
 ## Local development
 
 The preset and ts-ianf-strict-baseline aren't on npm yet. A project names each by absolute path with `link:`, such as
-`"@ianflanagan1/ts-preset-ianf-strict-2": "link:/Users/ian/projects/typescript/presets/ts-preset-ianf-strict-2"`, so a change
-here takes effect in every project at once, and in each slot, which links to the same checkout. CI can't install a
-project until both are published; then each project moves to a version range.
+`"@ianflanagan1/ts-preset-ianf-strict-2": "link:/Users/ian/projects/typescript/presets/ts-preset-ianf-strict-2"`, so
+a change here takes effect in every project at once, and in each pool worktree, which links to the same checkout. CI
+can't install a project until both are published; then each project moves to a version range.
 
 ## Developing
 
