@@ -30,7 +30,7 @@ gives every project.
 
 - What `lint` requires of a project's setup is data in `guardrail-integrity.toml`, not shell in the task, unless its
   format can't hold it, as with the comparison of tool versions. A kind of check it lacks is added, with tests, to
-  guardrail-integrity (`~/projects/go/guardrail-integrity`), then released and pinned here.
+  guardrail-integrity (`~/projects/go/guardrail-integrity`), and committed to that clone's `main`. Until it is stable, `plugin.json` takes it from there, by an absolute path since devbox expands no `$HOME` in a package, and each `devbox.lock` holds the commit; go back to a release tag on GitHub before a project is used on another machine or in remote CI.
 - `Taskfile.project.yml`, `plugin.json`, `guardrail-integrity.toml`, `stubs/`, `tsconfig.base.json`, `eslint.js` (with `eslint.d.ts`, its types
   for projects, which read no JavaScript from `node_modules`), `prettier.json`, `prettierignore`,
   `dependency-cruiser.js` and `knip.preset.json` are what projects use. `Taskfile.yml`, `devbox.json` and the root's

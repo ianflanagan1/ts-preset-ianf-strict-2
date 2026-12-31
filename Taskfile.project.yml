@@ -111,15 +111,16 @@ tasks:
         fi
       # The local-links step: pnpm-lock.yaml records a dependency linked by absolute path as a path relative to the
       # directory pnpm ran in. Run in a pool worktree, pnpm update writes one that leads nowhere from the main worktree.
-      # So each must be the path from the main worktree. Workspace packages, whose specifier isn't an absolute link,
-      # are left alone.
+      # So each must be the path from the project's directory in the main worktree. Workspace packages, whose specifier
+      # isn't an absolute link, are left alone.
       - |
         node --input-type=module -e '
           import { execFileSync } from "node:child_process";
           import { readFileSync } from "node:fs";
           import { join, relative } from "node:path";
           const worktrees = execFileSync("git", ["worktree", "list", "--porcelain"], { encoding: "utf8" });
-          const mainWorktree = worktrees.split("\n")[0].slice("worktree ".length);
+          const directory = execFileSync("git", ["rev-parse", "--show-prefix"], { encoding: "utf8" }).trim();
+          const project = join(worktrees.split("\n")[0].slice("worktree ".length), directory);
           const problems = [];
           let importer = ".";
           let target;
@@ -129,7 +130,7 @@ tasks:
             if (specifier !== undefined) target = /^link:(\/.*)$/.exec(specifier)?.[1];
             const version = /^ +version: link:(.*)$/.exec(line)?.[1];
             if (version === undefined || target === undefined) continue;
-            const expected = relative(join(mainWorktree, importer), target);
+            const expected = relative(join(project, importer), target);
             if (version !== expected) problems.push(`write "version: link:${expected}", not "version: link:${version}"`);
           }
           if (problems.length > 0) {
@@ -138,8 +139,9 @@ tasks:
             process.exitCode = 1;
           }
         '
-      # The coupled-markers step.
-      - coupled
+      # The coupled-markers step, over the whole repository: the project may be a directory of it, and the registry is at
+      # its top.
+      - coupled "$(git rev-parse --show-toplevel)"
 
   analyze:
     desc: tsc, ESLint, dependency-cruiser, knip and pnpm audit; reports, fixes nothing
